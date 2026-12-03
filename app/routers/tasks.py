@@ -39,14 +39,27 @@ def create_task(data: TaskCreate, db: DbSession, response: Response):
 
 
 @router.get("", response_model=list[TaskRead])
+@router.get("", response_model=list[TaskRead])
+@router.get("", response_model=list[TaskRead])
 def list_tasks(
     db: DbSession,
     status: TaskStatus | None = None,
     priority: TaskPriority | None = None,
+    search: str | None = Query(
+        default=None,
+        description="Search tasks by title"
+    ),
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
-    return crud.list_tasks(db, status=status, priority=priority, limit=limit, offset=offset)
+    return crud.list_tasks(
+        db,
+        status=status,
+        priority=priority,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{task_id}", response_model=TaskRead, responses=NOT_FOUND)

@@ -121,6 +121,72 @@ class TestListTasks:
 
         assert [task["id"] for task in listed] == [match["id"]]
 
+    
+    def test_search_by_title(self, client, make_task):
+        match = make_task(title="Prepare report")
+        make_task(title="Complete assignment")
+
+        response = client.get(TASKS, params={"search": "report"})
+
+        assert response.status_code == 200
+        assert [task["id"] for task in response.json()] == [match["id"]]
+
+    def test_search_is_case_insensitive(self, client, make_task):
+        match = make_task(title="Prepare REPORT")
+        make_task(title="Complete assignment")
+
+        response = client.get(TASKS, params={"search": "report"})
+
+        assert response.status_code == 200
+        assert [task["id"] for task in response.json()] == [match["id"]]
+
+    def test_search_returns_empty_list_when_no_match(self, client, make_task):
+        make_task(title="Prepare report")
+
+        response = client.get(TASKS, params={"search": "meeting"})
+
+        assert response.status_code == 200
+        assert response.json() == []
+
+    def test_search_combines_with_existing_filters(self, client, make_task):
+        make_task(title="Prepare report", status="todo", priority="high")
+        match = make_task(
+            title="Annual report",
+            status="done",
+            priority="high",
+        )
+        make_task(title="Annual report", status="done", priority="low")
+
+        response = client.get(
+            TASKS,
+            params={
+                "search": "report",
+                "status": "done",
+                "priority": "high",
+            },
+        )
+
+        assert response.status_code == 200
+        assert [task["id"] for task in response.json()] == [match["id"]]
+
+    def test_search_with_pagination(self, client, make_task):
+        tasks = [
+            make_task(title=f"Report task {n}")
+            for n in range(5)
+        ]
+
+        response = client.get(
+            TASKS,
+            params={"search": "report", "limit": 2, "offset": 2},
+        )
+
+        assert response.status_code == 200
+        assert [task["id"] for task in response.json()] == [
+            tasks[2]["id"],
+            tasks[3]["id"],
+        ]
+
+
     def test_pagination(self, client, make_task):
         ids = [make_task(title=f"task {n}")["id"] for n in range(5)]
 

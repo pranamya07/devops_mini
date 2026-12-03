@@ -18,16 +18,22 @@ def list_tasks(
     *,
     status: TaskStatus | None = None,
     priority: TaskPriority | None = None,
+    search: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> list[Task]:
     query = select(Task).order_by(Task.id)
+
     if status is not None:
         query = query.where(Task.status == status)
+
     if priority is not None:
         query = query.where(Task.priority == priority)
-    return list(db.scalars(query.limit(limit).offset(offset)))
 
+    if search is not None and search.strip():
+        query = query.where(Task.title.ilike(f"%{search.strip()}%"))
+
+    return list(db.scalars(query.limit(limit).offset(offset)))
 
 def get_task(db: Session, task_id: int) -> Task | None:
     return db.get(Task, task_id)
