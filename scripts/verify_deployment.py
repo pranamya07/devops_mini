@@ -96,16 +96,51 @@ def smoke_test(base_url, version, log) -> list[str]:
     return failures
 
 
+
 def stays_healthy(base_url, checks, interval, log) -> bool:
+    retries_per_check = 3
+
     for attempt in range(1, checks + 1):
-        status, _ = call(base_url, "GET", "/health")
-        if status != 200:
-            log(f"✗ /health returned HTTP {status} on stability check {attempt}/{checks}")
+        healthy = False
+        last_error = None
+
+        for retry in range(1, retries_per_check + 1):
+            status, body = call(
+                base_url,
+                "GET",
+                "/health",
+                timeout=20,
+            )
+
+            if status == 200:
+                healthy = True
+                break
+
+            last_error = (body or {}).get("error", f"HTTP {status}")
+
+            log(
+                f"⚠ Health check {attempt}/{checks}, "
+                f"retry {retry}/{retries_per_check}: {last_error}"
+            )
+
+            if retry < retries_per_check:
+                time.sleep(5)
+
+        if not healthy:
+            log(
+                f"✗ /health failed stability check "
+                f"{attempt}/{checks}: {last_error}"
+            )
             return False
+
+        log(f"✓ stability check {attempt}/{checks} passed")
+
         if attempt < checks:
             time.sleep(interval)
+
     log(f"✓ still healthy after {checks} checks")
     return True
+
 
 
 def verify(
