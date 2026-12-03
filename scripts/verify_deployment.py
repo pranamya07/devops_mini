@@ -96,7 +96,6 @@ def smoke_test(base_url, version, log) -> list[str]:
     return failures
 
 
-
 def stays_healthy(base_url, checks, interval, log) -> bool:
     retries_per_check = 3
 
@@ -127,10 +126,7 @@ def stays_healthy(base_url, checks, interval, log) -> bool:
                 time.sleep(5)
 
         if not healthy:
-            log(
-                f"✗ /health failed stability check "
-                f"{attempt}/{checks}: {last_error}"
-            )
+            log(f"✗ /health failed stability check {attempt}/{checks}: {last_error}")
             return False
 
         log(f"✓ stability check {attempt}/{checks} passed")
@@ -140,7 +136,6 @@ def stays_healthy(base_url, checks, interval, log) -> bool:
 
     log(f"✓ still healthy after {checks} checks")
     return True
-
 
 
 def verify(
